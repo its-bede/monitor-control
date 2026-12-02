@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8">
+    <title>Helligkeit (Dial)</title>
+    <link rel="stylesheet" href="pi.css">
+  </head>
+  <body>
+    <div id="status" class="status">Verbinde…</div>
+    <div class="item"><label>Monitor</label><div class="control"><select data-setting="monitor" data-monitors data-allow-all></select></div></div>
+    <div class="item"><label>Schritt / Raste</label><div class="control"><input type="number" data-setting="step" data-type="number" data-default="2" min="1" max="25"></div></div>
+    <div class="item"><label>Drücken</label><div class="control">
+      <select data-setting="pressAction" data-default="identify">
+        <option value="identify">Monitor anzeigen</option>
+        <option value="preset">Auf festen Wert setzen</option>
+        <option value="none">Nichts</option>
+      </select></div></div>
+    <div class="item" data-show-when="pressAction=preset"><label>Wert (%)</label><div class="control"><input type="number" data-setting="preset" data-type="number" data-default="50" min="0" max="100"></div></div>
+    <div class="item"><label>Beim Drehen</label><div class="control"><label><input type="checkbox" data-setting="frameOnRotate" data-type="bool" data-default="true"> Rahmen kurz anzeigen</label></div></div>
+    <div class="item"><label>Rahmenfarbe</label><div class="control"><input type="color" data-setting="frameColor" data-default="#00a0ff"><button data-reset-color>Standard</button></div></div>
+    <div class="hint">Solange dieses Fenster offen ist, wird der gewählte Monitor farbig umrandet.</div>
+    <details>
+      <summary>Verbindung zur App</summary>
+      <div class="item"><label>Port</label><div class="control"><input type="number" data-global="port" data-type="number" data-default="48620" min="1" max="65535"></div></div>
+      <div class="item"><label>Token</label><div class="control"><input type="password" data-global="token" placeholder="(optional)"></div></div>
+      <div class="item"><label></label><div class="control"><button data-refresh>Monitore neu suchen</button></div></div>
+    </details>
+    <script src="pi.js"></script>
+  </body>
+</html>

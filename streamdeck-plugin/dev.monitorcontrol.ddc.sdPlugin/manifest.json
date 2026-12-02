@@ -1,0 +1,61 @@
+{
+  "$schema": "https://schemas.elgato.com/streamdeck/plugins/manifest.json",
+  "UUID": "dev.monitorcontrol.ddc",
+  "Name": "Monitor Control",
+  "Version": "0.1.0.0",
+  "Author": "Monitor Control",
+  "Description": "Helligkeit und Eingang von Monitoren per DDC/CI steuern (benötigt die Monitor Control Tray-App).",
+  "Category": "Monitor Control",
+  "CategoryIcon": "imgs/plugin/category",
+  "Icon": "imgs/plugin/icon",
+  "CodePath": "bin/plugin.js",
+  "SDKVersion": 3,
+  "Software": { "MinimumVersion": "7.1" },
+  "OS": [{ "Platform": "windows", "MinimumVersion": "10" }],
+  "Nodejs": { "Version": "24" },
+  "Actions": [
+    {
+      "UUID": "dev.monitorcontrol.ddc.brightness-dial",
+      "Name": "Helligkeit (Dial)",
+      "Tooltip": "Helligkeit per Drehregler; Drücken/Antippen zeigt den Monitor an.",
+      "Icon": "imgs/actions/brightness",
+      "Controllers": ["Encoder"],
+      "Encoder": {
+        "layout": "$B1",
+        "Icon": "imgs/actions/brightness-dial",
+        "TriggerDescription": {
+          "Rotate": "Helligkeit",
+          "Push": "Monitor zeigen",
+          "Touch": "Monitor zeigen"
+        }
+      },
+      "States": [{ "Image": "imgs/actions/brightness-key" }],
+      "PropertyInspectorPath": "ui/brightness-dial.html",
+      "UserTitleEnabled": false
+    },
+    {
+      "UUID": "dev.monitorcontrol.ddc.brightness-key",
+      "Name": "Helligkeit (Taste)",
+      "Tooltip": "Helligkeit erhöhen, verringern oder auf einen festen Wert setzen.",
+      "Icon": "imgs/actions/brightness",
+      "Controllers": ["Keypad"],
+      "States": [{ "Image": "imgs/actions/brightness-key", "TitleAlignment": "bottom" }],
+      "PropertyInspectorPath": "ui/brightness-key.html",
+      "SupportedInMultiActions": true
+    },
+    {
+      "UUID": "dev.monitorcontrol.ddc.input-switch",
+      "Name": "Eingang wechseln",
+      "Tooltip": "Schaltet einen Monitor auf einen Eingang (DisplayPort, HDMI 1, HDMI 2 …).",
+      "Icon": "imgs/actions/input",
+      "Controllers": ["Keypad"],
+      "DisableAutomaticStates": true,
+      "States": [
+        { "Image": "imgs/actions/input-off", "TitleAlignment": "bottom" },
+        { "Image": "imgs/actions/input-on", "TitleAlignment": "bottom" }
+      ],
+      "PropertyInspectorPath": "ui/input-switch.html",
+      "SupportedInMultiActions": true
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+bin/
+obj/
+publish/
+release/
+.vs/
+*.user
+
+# Stream Deck plugin
+streamdeck-plugin/node_modules/
+streamdeck-plugin/dist/
+streamdeck-plugin/*.sdPlugin/bin/
+streamdeck-plugin/*.sdPlugin/logs/*.log

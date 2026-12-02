@@ -1,0 +1,88 @@
+/* Styled after the Stream Deck property inspector look. */
+:root {
+  color-scheme: dark;
+  --bg: #2d2d2d;
+  --field: #3d3d3d;
+  --field-hover: #444;
+  --text: #d8d8d8;
+  --label: #969696;
+  --accent: #0099ff;
+  --ok: #3fb950;
+  --error: #f85149;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  padding: 8px 10px 16px 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 9pt "Segoe UI", -apple-system, sans-serif;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  min-height: 30px;
+  margin: 0 0 4px;
+}
+
+.item > label:first-child {
+  flex: 0 0 96px;
+  padding-right: 10px;
+  text-align: right;
+  color: var(--label);
+}
+
+.item > .control { flex: 1; display: flex; gap: 6px; align-items: center; min-width: 0; }
+
+select, input[type="number"], input[type="text"], input[type="password"] {
+  flex: 1;
+  min-width: 0;
+  height: 26px;
+  padding: 0 6px;
+  border: none;
+  border-radius: 3px;
+  background: var(--field);
+  color: var(--text);
+  font: inherit;
+  outline: none;
+}
+
+select:hover, input:hover { background: var(--field-hover); }
+select:focus, input:focus { box-shadow: 0 0 0 1px var(--accent); }
+
+input[type="color"] {
+  width: 40px;
+  height: 26px;
+  padding: 0 2px;
+  border: none;
+  border-radius: 3px;
+  background: var(--field);
+}
+
+input[type="checkbox"] { accent-color: var(--accent); margin: 0; }
+
+button {
+  height: 26px;
+  padding: 0 10px;
+  border: none;
+  border-radius: 3px;
+  background: var(--field);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+button:hover { background: var(--field-hover); }
+
+.hint { color: var(--label); font-size: 8pt; margin: -2px 0 8px 96px; line-height: 1.4; }
+
+.status { margin: 0 0 10px 96px; font-size: 8pt; }
+.status.ok { color: var(--ok); }
+.status.error { color: var(--error); }
+
+details { margin-top: 12px; }
+summary { margin-left: 96px; color: var(--label); cursor: pointer; margin-bottom: 6px; }
