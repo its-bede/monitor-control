@@ -10,16 +10,27 @@
   "Icon": "imgs/plugin/icon",
   "CodePath": "bin/plugin.js",
   "SDKVersion": 3,
-  "Software": { "MinimumVersion": "7.1" },
-  "OS": [{ "Platform": "windows", "MinimumVersion": "10" }],
-  "Nodejs": { "Version": "24" },
+  "Software": {
+    "MinimumVersion": "7.1"
+  },
+  "OS": [
+    {
+      "Platform": "windows",
+      "MinimumVersion": "10"
+    }
+  ],
+  "Nodejs": {
+    "Version": "24"
+  },
   "Actions": [
     {
       "UUID": "dev.monitorcontrol.ddc.brightness-dial",
       "Name": "Helligkeit (Dial)",
       "Tooltip": "Helligkeit per Drehregler; Drücken/Antippen zeigt den Monitor an.",
       "Icon": "imgs/actions/brightness",
-      "Controllers": ["Encoder"],
+      "Controllers": [
+        "Encoder"
+      ],
       "Encoder": {
         "layout": "$B1",
         "Icon": "imgs/actions/brightness-dial",
@@ -29,7 +40,11 @@
           "Touch": "Monitor zeigen"
         }
       },
-      "States": [{ "Image": "imgs/actions/brightness-key" }],
+      "States": [
+        {
+          "Image": "imgs/actions/brightness-key"
+        }
+      ],
       "PropertyInspectorPath": "ui/brightness-dial.html",
       "UserTitleEnabled": false
     },
@@ -38,8 +53,15 @@
       "Name": "Helligkeit (Taste)",
       "Tooltip": "Helligkeit erhöhen, verringern oder auf einen festen Wert setzen.",
       "Icon": "imgs/actions/brightness",
-      "Controllers": ["Keypad"],
-      "States": [{ "Image": "imgs/actions/brightness-key", "TitleAlignment": "bottom" }],
+      "Controllers": [
+        "Keypad"
+      ],
+      "States": [
+        {
+          "Image": "imgs/actions/brightness-key",
+          "TitleAlignment": "bottom"
+        }
+      ],
       "PropertyInspectorPath": "ui/brightness-key.html",
       "SupportedInMultiActions": true
     },
@@ -48,11 +70,19 @@
       "Name": "Eingang wechseln",
       "Tooltip": "Schaltet einen Monitor auf einen Eingang (DisplayPort, HDMI 1, HDMI 2 …).",
       "Icon": "imgs/actions/input",
-      "Controllers": ["Keypad"],
+      "Controllers": [
+        "Keypad"
+      ],
       "DisableAutomaticStates": true,
       "States": [
-        { "Image": "imgs/actions/input-off", "TitleAlignment": "bottom" },
-        { "Image": "imgs/actions/input-on", "TitleAlignment": "bottom" }
+        {
+          "Image": "imgs/actions/input-off",
+          "TitleAlignment": "bottom"
+        },
+        {
+          "Image": "imgs/actions/input-on",
+          "TitleAlignment": "bottom"
+        }
       ],
       "PropertyInspectorPath": "ui/input-switch.html",
       "SupportedInMultiActions": true
