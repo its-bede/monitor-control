@@ -5,16 +5,17 @@ internal sealed class TrayPopup : Form
 {
     private readonly MonitorManager _manager;
     private readonly OverlayManager _overlays;
-    private readonly AppSettings _settings;
+    private readonly SettingsStore _store;
+    private AppSettings _settings => _store.Current;
     private readonly TableLayoutPanel _layout;
     private readonly Dictionary<string, MonitorRow> _rows = [];
     private string _layoutKey = "";
 
-    public TrayPopup(MonitorManager manager, OverlayManager overlays, AppSettings settings)
+    public TrayPopup(MonitorManager manager, OverlayManager overlays, SettingsStore store)
     {
         _manager = manager;
         _overlays = overlays;
-        _settings = settings;
+        _store = store;
 
         Text = "Monitor Control";
         FormBorderStyle = FormBorderStyle.FixedToolWindow;
@@ -86,7 +87,7 @@ internal sealed class TrayPopup : Form
 
         foreach (var monitor in monitors)
         {
-            var row = new MonitorRow(monitor, _manager, _overlays, _settings);
+            var row = new MonitorRow(monitor, _manager, _overlays, _store);
             _rows[monitor.Id] = row;
             _layout.Controls.Add(row);
         }
@@ -97,7 +98,8 @@ internal sealed class TrayPopup : Form
     {
         private readonly MonitorManager _manager;
         private readonly OverlayManager _overlays;
-        private readonly AppSettings _settings;
+        private readonly SettingsStore _store;
+        private AppSettings _settings => _store.Current;
         private readonly Label _title = new() { AutoSize = true, Font = new Font(SystemFonts.MessageBoxFont!, FontStyle.Bold) };
         private readonly TrackBar _slider = new() { Minimum = 0, Maximum = 100, TickStyle = TickStyle.None, Width = 240, SmallChange = 1 };
         private readonly Label _value = new() { AutoSize = false, Width = 44, TextAlign = ContentAlignment.MiddleRight };
@@ -106,12 +108,12 @@ internal sealed class TrayPopup : Form
         private MonitorState _state;
         private bool _updating;
 
-        public MonitorRow(MonitorState state, MonitorManager manager, OverlayManager overlays, AppSettings settings)
+        public MonitorRow(MonitorState state, MonitorManager manager, OverlayManager overlays, SettingsStore store)
         {
             _state = state;
             _manager = manager;
             _overlays = overlays;
-            _settings = settings;
+            _store = store;
 
             AutoSize = true;
             AutoSizeMode = AutoSizeMode.GrowAndShrink;

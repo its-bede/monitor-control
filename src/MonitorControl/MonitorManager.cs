@@ -16,7 +16,8 @@ public sealed partial class MonitorManager : IDisposable
     private const byte VcpBrightness = 0x10;
     private const byte VcpInputSource = 0x60;
 
-    private readonly AppSettings _settings;
+    private readonly SettingsStore _store;
+    private AppSettings _settings => _store.Current;
     private readonly BlockingCollection<Action> _queue = new();
     private readonly Thread _worker;
     private readonly System.Threading.Timer _pollTimer;
@@ -36,20 +37,34 @@ public sealed partial class MonitorManager : IDisposable
     /// <summary>Raised (on the worker thread) whenever the list or a value changed.</summary>
     public event Action<IReadOnlyList<MonitorState>>? Changed;
 
-    public MonitorManager(AppSettings settings)
+    public MonitorManager(SettingsStore store)
     {
-        _settings = settings;
+        _store = store;
         _worker = new Thread(WorkerLoop) { IsBackground = true, Name = "DDC worker" };
         _worker.Start();
 
         _reenumerateTimer = new System.Threading.Timer(_ => Enqueue(Enumerate));
-        var poll = settings.PollIntervalSeconds > 0 ? TimeSpan.FromSeconds(settings.PollIntervalSeconds) : Timeout.InfiniteTimeSpan;
-        _pollTimer = new System.Threading.Timer(_ => { if (_queue.Count == 0) Enqueue(ReadAllValues); }, null, poll, poll);
+        _pollTimer = new System.Threading.Timer(_ => { if (_queue.Count == 0) Enqueue(ReadAllValues); });
+        ApplyPollInterval();
 
         SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
         SystemEvents.PowerModeChanged += OnPowerModeChanged;
+        _store.Changed += OnSettingsChanged;
 
         Enqueue(Enumerate);
+    }
+
+    private void ApplyPollInterval()
+    {
+        var seconds = _settings.PollIntervalSeconds;
+        var poll = seconds > 0 ? TimeSpan.FromSeconds(seconds) : Timeout.InfiniteTimeSpan;
+        _pollTimer.Change(poll, poll);
+    }
+
+    private void OnSettingsChanged(AppSettings old, AppSettings next)
+    {
+        if (old.PollIntervalSeconds != next.PollIntervalSeconds) ApplyPollInterval();
+        Enqueue(Publish); // names / input labels may have changed
     }
 
     public IReadOnlyList<MonitorState> Snapshot
@@ -430,6 +445,7 @@ public sealed partial class MonitorManager : IDisposable
     {
         SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
         SystemEvents.PowerModeChanged -= OnPowerModeChanged;
+        _store.Changed -= OnSettingsChanged;
         _pollTimer.Dispose();
         _reenumerateTimer.Dispose();
         Enqueue(() =>

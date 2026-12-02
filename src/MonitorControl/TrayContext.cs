@@ -1,15 +1,11 @@
 using System.Drawing.Drawing2D;
-using Microsoft.Win32;
 
 namespace MonitorControl;
 
-/// <summary>Application root: tray icon, popup, overlays and the WebSocket server.</summary>
+/// <summary>Application root: tray icon, popup, overlays, settings window and the WebSocket server.</summary>
 internal sealed class TrayContext : ApplicationContext
 {
-    private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
-    private const string RunValue = "MonitorControl";
-
-    private readonly AppSettings _settings;
+    private readonly SettingsStore _store;
     private readonly MonitorManager _manager;
     private readonly OverlayManager _overlays;
     private readonly ControlServer _server;
@@ -19,22 +15,23 @@ internal sealed class TrayContext : ApplicationContext
     private readonly Control _ui;
     private readonly ToolStripMenuItem _autostartItem;
     private readonly ToolStripMenuItem _serverItem;
+    private SettingsForm? _settingsForm;
 
-    public TrayContext()
+    public TrayContext(bool showSettings = false)
     {
-        _settings = AppSettings.Load();
+        _store = new SettingsStore(AppSettings.Load());
 
         // Hidden control used to marshal calls onto the UI thread.
         _ui = new Control();
         _ui.CreateControl();
 
-        _manager = new MonitorManager(_settings);
-        _overlays = new OverlayManager(_settings);
-        _popup = new TrayPopup(_manager, _overlays, _settings);
-        _server = new ControlServer(_settings, _manager, new UiOverlayBridge(this));
+        _manager = new MonitorManager(_store);
+        _overlays = new OverlayManager(_store);
+        _popup = new TrayPopup(_manager, _overlays, _store);
+        _server = new ControlServer(_store, _manager, new UiOverlayBridge(this));
 
-        _autostartItem = new ToolStripMenuItem("Mit Windows starten", null, (_, _) => ToggleAutostart()) { Checked = IsAutostartEnabled() };
-        _serverItem = new ToolStripMenuItem($"WebSocket: ws://127.0.0.1:{_settings.Port}/") { Enabled = false };
+        _autostartItem = new ToolStripMenuItem("Mit Windows starten", null, (_, _) => ToggleAutostart()) { Checked = Autostart.IsEnabled };
+        _serverItem = new ToolStripMenuItem { Enabled = false };
 
         var menu = new ContextMenuStrip();
         menu.Items.Add("Helligkeit…", null, (_, _) => _popup.ShowNearTray());
@@ -42,10 +39,15 @@ internal sealed class TrayContext : ApplicationContext
         menu.Items.Add("Monitore neu suchen", null, async (_, _) => await _manager.RefreshAsync());
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add(_serverItem);
-        menu.Items.Add("Einstellungen öffnen", null, (_, _) => OpenSettings());
+        menu.Items.Add("Einstellungen…", null, (_, _) => ShowSettings());
         menu.Items.Add(_autostartItem);
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add("Beenden", null, (_, _) => ExitThread());
+        menu.Opening += (_, _) =>
+        {
+            _autostartItem.Checked = Autostart.IsEnabled;
+            UpdateServerItem();
+        };
 
         _icon = CreateIcon();
         _tray = new NotifyIcon
@@ -61,6 +63,7 @@ internal sealed class TrayContext : ApplicationContext
             if (_popup.Visible) _popup.Hide();
             else _popup.ShowNearTray();
         };
+        _tray.DoubleClick += (_, _) => ShowSettings();
 
         _manager.Changed += snapshot => OnUi(() =>
         {
@@ -68,7 +71,9 @@ internal sealed class TrayContext : ApplicationContext
             UpdateTooltip(snapshot);
         });
 
+        UpdateServerItem();
         _ = StartServerAsync();
+        if (showSettings) _ui.BeginInvoke(ShowSettings);
     }
 
     private async Task StartServerAsync()
@@ -80,13 +85,69 @@ internal sealed class TrayContext : ApplicationContext
         catch (Exception ex)
         {
             Log.Error("WebSocket server failed to start", ex);
-            OnUi(() =>
-            {
-                _serverItem.Text = $"WebSocket: Port {_settings.Port} belegt";
-                _tray.ShowBalloonTip(5000, "Monitor Control",
-                    $"WebSocket-Server konnte nicht auf Port {_settings.Port} starten.", ToolTipIcon.Warning);
-            });
+            var port = _store.Current.Port;
+            OnUi(() => _tray.ShowBalloonTip(5000, "Monitor Control",
+                $"WebSocket-Server konnte nicht auf Port {port} starten. Port unter Einstellungen → Verbindung ändern.",
+                ToolTipIcon.Warning));
         }
+        OnUi(UpdateServerItem);
+    }
+
+    // ------------------------------------------------------------------ settings
+
+    private void ShowSettings()
+    {
+        if (_settingsForm is { IsDisposed: false })
+        {
+            if (_settingsForm.WindowState == FormWindowState.Minimized) _settingsForm.WindowState = FormWindowState.Normal;
+            _settingsForm.Activate();
+            return;
+        }
+        _popup.Hide();
+        _settingsForm = new SettingsForm(_store, _manager, _overlays, _server, ApplySettingsAsync);
+        _settingsForm.FormClosed += (_, _) => _settingsForm = null;
+        _settingsForm.Show();
+        _settingsForm.Activate();
+    }
+
+    /// <summary>Validate, store and apply new settings live. Returns an error message or null.</summary>
+    private async Task<string?> ApplySettingsAsync(AppSettings next)
+    {
+        var current = _store.Current;
+        var portChanged = next.Port != current.Port || _server.ListeningPort != next.Port;
+        if (portChanged && !_server.IsPortAvailable(next.Port))
+            return $"Port {next.Port} ist bereits belegt. Bitte einen anderen Port wählen.";
+
+        var tokenChanged = next.Token != current.Token;
+        _store.Update(next);
+
+        if (portChanged)
+        {
+            try
+            {
+                await _server.RestartAsync();
+            }
+            catch (Exception ex)
+            {
+                Log.Error("Restarting WebSocket server failed", ex);
+                UpdateServerItem();
+                return $"Der Server konnte auf Port {next.Port} nicht gestartet werden: {ex.Message}";
+            }
+        }
+        else if (tokenChanged)
+        {
+            _server.DisconnectAll();
+        }
+
+        UpdateServerItem();
+        return null;
+    }
+
+    private void UpdateServerItem()
+    {
+        _serverItem.Text = _server.ListeningPort is int port
+            ? $"WebSocket: ws://127.0.0.1:{port}/ ({_server.ClientCount} verbunden)"
+            : $"WebSocket: läuft nicht (Port {_store.Current.Port} belegt?)";
     }
 
     // ------------------------------------------------------------------ overlays (UI thread)
@@ -125,25 +186,10 @@ internal sealed class TrayContext : ApplicationContext
         _tray.Text = text.Length > 127 ? text[..127] : text;
     }
 
-    private void OpenSettings()
-    {
-        _settings.Save(); // make sure the file exists
-        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(AppSettings.FilePath) { UseShellExecute = true });
-        _tray.ShowBalloonTip(4000, "Monitor Control", "Änderungen an settings.json werden nach einem Neustart der App übernommen.", ToolTipIcon.Info);
-    }
-
-    private static bool IsAutostartEnabled()
-    {
-        using var key = Registry.CurrentUser.OpenSubKey(RunKey);
-        return key?.GetValue(RunValue) is string;
-    }
-
     private void ToggleAutostart()
     {
-        using var key = Registry.CurrentUser.CreateSubKey(RunKey);
-        if (IsAutostartEnabled()) key.DeleteValue(RunValue, false);
-        else key.SetValue(RunValue, $"\"{Environment.ProcessPath}\"");
-        _autostartItem.Checked = IsAutostartEnabled();
+        Autostart.Set(!Autostart.IsEnabled);
+        _autostartItem.Checked = Autostart.IsEnabled;
     }
 
     private static Icon CreateIcon()
@@ -174,7 +220,9 @@ internal sealed class TrayContext : ApplicationContext
     protected override void ExitThreadCore()
     {
         _tray.Visible = false;
-        try { _server.StopAsync().Wait(TimeSpan.FromSeconds(2)); } catch { /* shutting down */ }
+        _settingsForm?.Close();
+        // Run on the thread pool: blocking the UI thread on a task that resumes on it would deadlock.
+        try { Task.Run(_server.StopAsync).Wait(TimeSpan.FromSeconds(4)); } catch { /* shutting down */ }
         _manager.Dispose();
         _overlays.Dispose();
         _popup.Dispose();

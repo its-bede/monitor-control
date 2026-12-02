@@ -93,6 +93,10 @@ public sealed class AppSettings
         }
     }
 
+    /// <summary>Deep copy (used by the settings window to edit without touching the live object).</summary>
+    public AppSettings Clone() =>
+        JsonSerializer.Deserialize<AppSettings>(JsonSerializer.Serialize(this, JsonOptions), JsonOptions)!;
+
     public string InputLabel(int code)
     {
         foreach (var (key, label) in InputNames)

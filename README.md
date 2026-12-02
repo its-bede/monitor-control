@@ -20,10 +20,17 @@ Danach `release/MonitorControl.exe` starten (benötigt die .NET 10 Desktop- und 
 
 - **Linksklick** aufs Tray-Icon: Flyout mit Helligkeitsregler, Eingangswahl und „Anzeigen“ pro Monitor
 - **Rechtsklick**: Monitore anzeigen (farbiger Rahmen), neu suchen, Einstellungen, Autostart, Beenden
+- **Doppelklick** (oder Start mit `--settings`): Einstellungsfenster
 
 ## Einstellungen
 
-`%APPDATA%\MonitorControl\settings.json` (wird beim ersten Start angelegt, Änderungen nach Neustart aktiv):
+Alles ist über das Einstellungsfenster einstellbar (Reiter Monitore, Eingänge, Darstellung, Verbindung,
+Allgemein). Änderungen wirken sofort ohne Neustart: Ein neuer Port startet den WebSocket-Server neu,
+ein neuer Token trennt verbundene Clients (das Stream Deck Plugin verbindet sich danach selbst neu,
+sobald Port/Token dort unter „Verbindung zur App“ übereinstimmen).
+
+Gespeichert wird in `%APPDATA%\MonitorControl\settings.json`. Die Datei kann auch von Hand bearbeitet
+werden (dann App neu starten); `allowedOrigins` gibt es nur dort:
 
 | Feld | Bedeutung | Default |
 |---|---|---|

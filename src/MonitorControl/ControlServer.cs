@@ -18,11 +18,21 @@ namespace MonitorControl;
 /// </summary>
 public sealed class ControlServer
 {
-    private readonly AppSettings _settings;
+    private readonly SettingsStore _store;
+    private AppSettings _settings => _store.Current;
     private readonly MonitorManager _manager;
     private readonly IOverlayController _overlays;
     private readonly ConcurrentDictionary<Guid, Client> _clients = new();
+    private readonly SemaphoreSlim _lifecycle = new(1, 1);
     private WebApplication? _app;
+
+    /// <summary>Port the server is currently listening on (null = not running).</summary>
+    public int? ListeningPort { get; private set; }
+
+    public int ClientCount => _clients.Count;
+
+    /// <summary>Raised when a client connects or disconnects.</summary>
+    public event Action? ClientsChanged;
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -31,9 +41,9 @@ public sealed class ControlServer
         Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
     };
 
-    public ControlServer(AppSettings settings, MonitorManager manager, IOverlayController overlays)
+    public ControlServer(SettingsStore store, MonitorManager manager, IOverlayController overlays)
     {
-        _settings = settings;
+        _store = store;
         _manager = manager;
         _overlays = overlays;
         _manager.Changed += snapshot => Broadcast(MonitorsMessage(snapshot));
@@ -41,26 +51,94 @@ public sealed class ControlServer
 
     public async Task StartAsync()
     {
+        await _lifecycle.WaitAsync();
+        try { await StartCoreAsync(_settings.Port); }
+        finally { _lifecycle.Release(); }
+    }
+
+    public async Task StopAsync()
+    {
+        await _lifecycle.WaitAsync();
+        try { await StopCoreAsync(); }
+        finally { _lifecycle.Release(); }
+    }
+
+    /// <summary>Stop and start again on the currently configured port.</summary>
+    public async Task RestartAsync()
+    {
+        await _lifecycle.WaitAsync();
+        try
+        {
+            await StopCoreAsync();
+            await StartCoreAsync(_settings.Port);
+        }
+        finally { _lifecycle.Release(); }
+    }
+
+    /// <summary>Drop all connected clients, e.g. after the token changed. They reconnect on their own.</summary>
+    public void DisconnectAll()
+    {
+        foreach (var client in _clients.Values) client.Socket.Abort();
+    }
+
+    /// <summary>True if <paramref name="port"/> can be bound on 127.0.0.1 (or is already ours).</summary>
+    public bool IsPortAvailable(int port)
+    {
+        if (port == ListeningPort) return true;
+        try
+        {
+            var listener = new System.Net.Sockets.TcpListener(IPAddress.Loopback, port);
+            listener.Start();
+            listener.Stop();
+            return true;
+        }
+        catch (System.Net.Sockets.SocketException)
+        {
+            return false;
+        }
+    }
+
+    private async Task StartCoreAsync(int port)
+    {
         var builder = WebApplication.CreateSlimBuilder(new WebApplicationOptions
         {
             ContentRootPath = AppContext.BaseDirectory,
         });
         builder.Logging.ClearProviders();
-        builder.WebHost.ConfigureKestrel(options => options.Listen(IPAddress.Loopback, _settings.Port));
+        builder.WebHost.ConfigureKestrel(options => options.Listen(IPAddress.Loopback, port));
 
         var app = builder.Build();
         app.UseWebSockets(new WebSocketOptions { KeepAliveInterval = TimeSpan.FromSeconds(20) });
         app.Run(HandleRequestAsync);
 
-        await app.StartAsync();
+        try
+        {
+            await app.StartAsync();
+        }
+        catch
+        {
+            await app.DisposeAsync();
+            throw;
+        }
         _app = app;
-        Log.Info($"WebSocket server listening on ws://127.0.0.1:{_settings.Port}/");
+        ListeningPort = port;
+        Log.Info($"WebSocket server listening on ws://127.0.0.1:{port}/");
     }
 
-    public async Task StopAsync()
+    private async Task StopCoreAsync()
     {
-        foreach (var client in _clients.Values) client.Outbox.Writer.TryComplete();
-        if (_app != null) await _app.StopAsync();
+        var app = _app;
+        if (app == null) return;
+        _app = null;
+        ListeningPort = null;
+
+        // Open WebSockets would otherwise keep Kestrel's graceful shutdown waiting.
+        DisconnectAll();
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(3));
+        try { await app.StopAsync(timeout.Token); }
+        catch (OperationCanceledException) { /* forced */ }
+        await app.DisposeAsync();
+        Log.Info("WebSocket server stopped");
     }
 
     // ------------------------------------------------------------------ connection handling
@@ -86,6 +164,7 @@ public sealed class ControlServer
         var client = new Client(socket);
         _clients[client.Id] = client;
         Log.Info($"Client {client.Id} connected ({context.Connection.RemoteIpAddress})");
+        ClientsChanged?.Invoke();
 
         var sender = SendLoopAsync(client, context.RequestAborted);
         client.Send(MonitorsMessage(_manager.Snapshot));
@@ -103,6 +182,7 @@ public sealed class ControlServer
             client.Outbox.Writer.TryComplete();
             await sender;
             Log.Info($"Client {client.Id} disconnected");
+            ClientsChanged?.Invoke();
         }
     }
 

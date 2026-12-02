@@ -117,18 +117,22 @@ internal sealed class IdentifyOverlay : Form
 internal sealed class OverlayManager : IDisposable
 {
     private readonly Dictionary<string, IdentifyOverlay> _overlays = [];
-    private readonly AppSettings _settings;
+    private readonly SettingsStore _store;
+    private AppSettings _settings => _store.Current;
 
-    public OverlayManager(AppSettings settings) => _settings = settings;
+    public OverlayManager(SettingsStore store) => _store = store;
 
-    public void Show(MonitorState monitor, Color? color, TimeSpan duration)
+    /// <param name="label">Text in the badge; defaults to the monitor name.</param>
+    /// <param name="thickness">Frame thickness; defaults to the configured value (used for previews).</param>
+    public void Show(MonitorState monitor, Color? color, TimeSpan duration, string? label = null, int? thickness = null)
     {
         if (!_overlays.TryGetValue(monitor.Id, out var overlay) || overlay.IsDisposed)
         {
             overlay = new IdentifyOverlay();
             _overlays[monitor.Id] = overlay;
         }
-        overlay.ShowFrame(monitor.Bounds, color ?? DefaultColor, _settings.FrameThickness, monitor.Name, duration);
+        overlay.ShowFrame(monitor.Bounds, color ?? DefaultColor, thickness ?? _settings.FrameThickness,
+            label ?? monitor.Name, duration);
     }
 
     public void Hide(string? monitorId)

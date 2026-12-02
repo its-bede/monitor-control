@@ -121,9 +121,15 @@ function renderMonitors() {
   if (status) {
     status.textContent = connected
       ? `${monitors.filter((m) => m.available).length} Monitor(e) verbunden`
-      : "Monitor Control App läuft nicht";
+      : "Monitor Control App nicht erreichbar";
     status.className = connected ? "status ok" : "status error";
   }
+
+  // Not connected: open the connection section and explain what to check.
+  const connection = document.querySelector("details");
+  const hint = document.getElementById("connection-hint");
+  if (connection && !connected) connection.open = true;
+  if (hint) hint.style.display = connected ? "none" : "";
 
   for (const select of document.querySelectorAll("[data-monitors]")) {
     const key = select.dataset.setting;
