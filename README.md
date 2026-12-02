@@ -18,6 +18,14 @@ dotnet publish src/MonitorControl -c Release -r win-x64 --self-contained false -
 
 Danach `release/MonitorControl.exe` starten (benötigt die .NET 10 Desktop- und ASP.NET-Core-Runtime). Es läuft immer nur eine Instanz.
 
+**Zum Weitergeben** baut `build-release.ps1` alles in einem Schritt: eine self-contained EXE
+(läuft ohne installiertes .NET), das gepackte Stream Deck Plugin und die Anleitung
+[`docs/ANLEITUNG.txt`](docs/ANLEITUNG.txt), gezippt nach `release/MonitorControl-<Version>-win-x64.zip`.
+
+```powershell
+.\build-release.ps1
+```
+
 - **Linksklick** aufs Tray-Icon: Flyout mit Helligkeitsregler, Eingangswahl und „Anzeigen“ pro Monitor
 - **Rechtsklick**: Monitore anzeigen (farbiger Rahmen), neu suchen, Einstellungen, Autostart, Beenden
 - **Doppelklick** (oder Start mit `--settings`): Einstellungsfenster

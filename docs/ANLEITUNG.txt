@@ -1,0 +1,128 @@
+MONITOR CONTROL
+===============
+
+Steuert Helligkeit und Eingang (DisplayPort / HDMI) deiner Monitore direkt
+aus Windows heraus – über ein Symbol im Infobereich (Tray) und optional über
+ein Stream Deck. Die Monitore werden per DDC/CI angesprochen, das unterstützen
+die meisten externen Monitore.
+
+
+INHALT DER ZIP
+--------------
+  MonitorControl.exe                  Die App (keine Installation, kein .NET nötig)
+  Monitor Control.streamDeckPlugin    Plugin für Elgato Stream Deck (optional)
+  ANLEITUNG.txt                       Diese Datei
+
+
+VORAUSSETZUNGEN
+---------------
+  - Windows 10 oder 11 (64 Bit)
+  - Externe Monitore mit DDC/CI (siehe unten)
+  - Für das Plugin: Stream Deck Software ab Version 7.1
+    Der Drehregler-Modus braucht ein Stream Deck +, die Tasten gehen auf jedem Stream Deck.
+
+
+1. APP EINRICHTEN
+-----------------
+  1. Ordner an einen festen Ort kopieren, z. B.
+       C:\Users\<Name>\AppData\Local\Programs\MonitorControl
+     (Nicht im Download-Ordner lassen – der Autostart merkt sich den Pfad.)
+
+  2. MonitorControl.exe doppelklicken.
+
+     Windows zeigt beim ersten Start evtl. "Der Computer wurde durch Windows
+     geschützt". Die App ist nicht digital signiert (das kostet Geld), sonst
+     ist alles in Ordnung:
+       -> "Weitere Informationen" -> "Trotzdem ausführen"
+
+  3. Unten rechts im Infobereich erscheint ein gelbes Sonnen-Symbol
+     (ggf. über den kleinen Pfeil ^ aufklappen und in die Taskleiste ziehen).
+
+  Bedienung:
+    Linksklick     Helligkeit und Eingang pro Monitor
+    Doppelklick    Einstellungen
+    Rechtsklick    Menü: Monitore anzeigen, neu suchen, Einstellungen,
+                   "Mit Windows starten", Beenden
+
+
+2. FUNKTIONIERT MEIN MONITOR?
+-----------------------------
+  Linksklick aufs Symbol: Lässt sich ein Regler bewegen und steht dort ein
+  Prozentwert, funktioniert es. Steht dort "n/a" oder fehlt der Monitor:
+
+  - DDC/CI im Monitor-Menü einschalten. Bei vielen Monitoren ist es ab Werk
+    aus (Menü-Taste am Monitor -> meist unter "System", "Sonstiges" oder
+    "Einstellungen" -> "DDC/CI" -> Ein). Danach im Tray-Menü
+    "Monitore neu suchen".
+  - Kabel direkt an die Grafikkarte stecken. Docking-Stations, USB-C-Hubs,
+    DisplayLink-Adapter und KVM-Switches leiten DDC/CI oft nicht weiter.
+  - Laptop-Bildschirme werden nicht unterstützt (nur externe Monitore).
+  - Im HDR-Modus oder in manchen Bildmodi sperren einige Monitore die
+    Helligkeit. Dann im Monitor-Menü einen Standard-Bildmodus wählen.
+
+
+3. EINSTELLUNGEN (Doppelklick aufs Symbol)
+------------------------------------------
+  Monitore     Eigene Namen vergeben, z. B. "Links" / "Rechts". Beim Tippen
+               wird der passende Monitor farbig umrandet.
+  Eingänge     Namen für die Eingänge. Meldet dein Monitor z. B. USB-C unter
+               einem anderen Code, steht dort "Input 0x1B" – hier umbenennen.
+  Darstellung  Farbe und Stärke des Rahmens.
+  Verbindung   Port für das Stream Deck Plugin (Standard 48620).
+  Allgemein    "Mit Windows starten".
+
+  Alle Änderungen gelten sofort.
+
+  Hinweis: Die Namen hängen am Anschluss der Grafikkarte. Steckst du ein
+  Kabel um, musst du den Namen neu vergeben.
+
+
+4. STREAM DECK PLUGIN (optional)
+--------------------------------
+  1. Die App muss laufen (Sonnen-Symbol im Tray).
+  2. "Monitor Control.streamDeckPlugin" doppelklicken -> Stream Deck
+     installiert das Plugin.
+  3. In Stream Deck rechts in der Aktionsliste unter "Monitor Control":
+
+     Helligkeit (Dial)   Für die Drehregler am Stream Deck +.
+                         Drehen = Helligkeit, Drücken/Antippen = Monitor zeigen.
+     Helligkeit (Taste)  Heller / Dunkler / fester Wert.
+     Eingang wechseln    Schaltet einen Monitor auf DP, HDMI 1, HDMI 2 ...
+                         Die Taste leuchtet, solange der Monitor auf diesem
+                         Eingang steht.
+
+  Solange die Einstellungen einer Aktion offen sind, wird der gewählte Monitor
+  farbig umrandet – so siehst du sofort, welcher gemeint ist.
+
+  Steht auf dem Stream Deck "App aus": Läuft die App? Wurde der Port in der
+  App geändert, muss er im Plugin gleich eingestellt werden (Aktion
+  anklicken -> "Verbindung zur App").
+
+  Achtung beim Eingang wechseln: Schaltest du auf einen Eingang, an dem dein
+  PC nicht angeschlossen ist, siehst du sein Bild nicht mehr und die App
+  kann den Monitor nicht zurückschalten. Zurück dann über das andere Gerät
+  oder die Tasten am Monitor.
+
+
+5. DATENSCHUTZ / SICHERHEIT
+---------------------------
+  Die App verbindet sich mit nichts im Internet. Der Server für das Stream
+  Deck ist nur auf diesem PC erreichbar (127.0.0.1), Webseiten werden
+  abgewiesen. Wer möchte, kann unter Einstellungen -> Verbindung zusätzlich
+  einen Token setzen (dann im Plugin gleich eintragen).
+
+
+6. DEINSTALLIEREN
+-----------------
+  1. Rechtsklick aufs Symbol -> "Mit Windows starten" abhaken -> "Beenden"
+  2. Den Ordner mit MonitorControl.exe löschen
+  3. Optional die Einstellungen löschen: %APPDATA%\MonitorControl
+     (in die Adresszeile des Explorers eingeben)
+  4. Stream Deck: Rechtsklick auf eine Monitor-Control-Aktion in der
+     Aktionsliste -> Plugin deinstallieren (oder Einstellungen -> Plugins)
+
+
+PROBLEME?
+---------
+  Rechtsklick -> Einstellungen -> Allgemein -> "Log öffnen" und die letzten
+  Zeilen mitschicken.
