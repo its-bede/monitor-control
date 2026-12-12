@@ -10,7 +10,7 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <AssemblyName>MonitorControl</AssemblyName>
     <RootNamespace>MonitorControl</RootNamespace>
-    <Version>0.1.0</Version>
+    <Version>0.1.1</Version>
     <!-- Application.SetColorMode is still marked experimental -->
     <NoWarn>$(NoWarn);WFO5001</NoWarn>
   </PropertyGroup>
