@@ -96,6 +96,9 @@ internal sealed class SettingsForm : Form
 
         _ok.Click += async (_, _) => { if (await ApplyAsync()) Close(); };
         _applyButton.Click += async (_, _) => await ApplyAsync();
+        // The form is shown modelessly (TrayContext.ShowSettings), so DialogResult alone does not
+        // close it. Explicitly close and discard; nothing was stored, so the edits are simply lost.
+        _cancel.Click += (_, _) => Close();
 
         _server.ClientsChanged += OnClientsChanged;
         FormClosed += (_, _) =>
